@@ -1,0 +1,47 @@
+# CLAUDE.md — devpanel-demo/pi-roam
+
+## Purpose
+
+Standalone DevPanel Docker template for [Pi Roam](https://pi.dev). Publishes `devpanel/pi-roam` to Docker Hub.
+
+## Image conventions
+
+- Base: `ARG BASE_IMAGE=devpanel/nodejs:26-base` / `FROM ${BASE_IMAGE}` (Debian Bookworm, Node 26.15.1, user `www`, code-server on 8080, `PORT=3000`).
+- Do **not** install Tailscale.
+- Install OpenCode globally: `npm install -g --allow-scripts=opencode-ai opencode-ai@latest` (CLI `opencode`). Do **not** install OpenClaw.
+- Keep AI SDKs/CLIs: `@anthropic-ai/sdk`, `openai`, `@openai/codex`, `@google/genai`, `@ai-sdk/xai`, `ai`, `langchain`, `@google/gemini-cli`, `@anthropic-ai/claude-code`, `@xai-official/grok`.
+- Set `ENV CLAUDE_CODE_EXECUTABLE=/usr/local/bin/claude`.
+- Install official Pi Roam project-locally in `/opt/pi-roam` with `npm install @earendil-works/pi-roam@latest`. Do **not** install the unrelated npm package `pi-roam`.
+- Runtime: `PI_ROAM_DIR=/var/www/html/.pi-roam`. Do not override base `PORT=3000`. `EXPOSE 3000`.
+- Empty API key ENVs at build time; pass secrets at runtime.
+
+## Entrypoint
+
+`scripts/docker-entrypoint.sh` must:
+
+1. Run `.devpanel/custom_package_installer.sh` when present.
+2. Start code-server when `CODES_ENABLE=yes`.
+3. If `DP_APP_CMD` is set, `cd "$WEB_ROOT"` and `eval "$DP_APP_CMD"`.
+4. Otherwise `exec pi-roam server --dir "${PI_ROAM_DIR:-/var/www/html/.pi-roam}" --host 0.0.0.0 --port "${PORT:-3000}"` and add `--public-host` from `${PI_ROAM_PUBLIC_HOST:-${DP_HOSTNAME:-}}` when non-empty.
+
+Pi Roam is the default foreground main process. Do not add `PI_ROAM_ENABLE` or a background `3100` listener.
+
+## Versioning and publish
+
+- `VERSION` must be SemVer `X.Y.Z`.
+- `main` builds from `devpanel/nodejs:26-base` and tags `devpanel/pi-roam:latest` and `devpanel/pi-roam:v${VERSION}`.
+- `devpanel/pi-roam:v${VERSION}` is immutable. If it already exists, bump `VERSION`.
+- `develop` builds from `devpanel/nodejs:26-base-rc` and tags `devpanel/pi-roam:rc` and `devpanel/pi-roam:v${VERSION}-rc.${GITHUB_RUN_NUMBER}`.
+
+## AI pipeline
+
+- Implement from `main`, open PRs targeting `develop` with labels `ai-task` and `ai-review-round-0`.
+- Review comments must end with `REVIEW_DECISION: APPROVE` or `REVIEW_DECISION: REQUEST_CHANGES`.
+- Detect that marker in the latest PR comment body. Do not filter by `author.login`.
+- On approve, squash-merge with `gh pr merge` (do not use `gh pr review --approve` with the same `PAT_TOKEN`).
+- On request changes, fix on the same branch, max 5 rounds (`ai-review-round-0`..`5`), then `needs-human-review`.
+- After CI on `develop`, open a `release` PR from `develop` to `main` for manual merge.
+
+## Required secrets
+
+`DOCKERHUB_USERNAME`, `DOCKERHUB_TOKEN`, `ANTHROPIC_API_KEY`, `PAT_TOKEN`.

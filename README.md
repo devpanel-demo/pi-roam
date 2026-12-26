@@ -107,7 +107,22 @@ Image versions come from the `VERSION` file (`X.Y.Z` SemVer). Current version: `
 
 On `main`, `devpanel/pi-roam:v${VERSION}` is immutable. If that tag already exists on Docker Hub, the publish workflow fails. Bump `VERSION`, commit, and push to `main` to publish a new release.
 
-GitHub Actions needs `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN`.
+## CI automation
+
+The `develop` branch and labels `ai-task`, `ai-review-round-0` through `ai-review-round-5`, `needs-human-review`, and `release` power the automated workflow:
+
+1. Label an issue `ai-task` (or comment `@claude`) to implement on a branch from `main` and open a PR to `develop`.
+2. AI review on `develop` squash-merges approved PRs, or runs a fix loop for up to 5 rounds.
+3. After CI passes on `develop`, a Release PR `develop` → `main` is opened for manual review.
+
+Required repository secrets:
+
+| Secret | Purpose |
+|---|---|
+| `DOCKERHUB_USERNAME` | Docker Hub login and README sync |
+| `DOCKERHUB_TOKEN` | Docker Hub publish and README sync |
+| `ANTHROPIC_API_KEY` | Claude implement/review workflows |
+| `PAT_TOKEN` | Push branches, open PRs, merge, and update workflow files |
 
 ## Local build
 
