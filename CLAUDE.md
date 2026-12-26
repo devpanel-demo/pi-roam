@@ -8,10 +8,17 @@ Standalone DevPanel Docker template for [Pi Roam](https://pi.dev). Publishes `de
 
 - Base: `ARG BASE_IMAGE=devpanel/nodejs:26-base` / `FROM ${BASE_IMAGE}` (Debian Bookworm, Node 26.15.1, user `www`, code-server on 8080, `PORT=3000`).
 - Do **not** install Tailscale.
-- Install OpenCode globally: `npm install -g --allow-scripts=opencode-ai opencode-ai@latest` (CLI `opencode`). Do **not** install OpenClaw.
+- Install OpenCode globally: `npm install -g --allow-scripts=opencode-ai opencode-ai@${OPENCODE_VERSION}` (CLI `opencode`). Do **not** install OpenClaw.
 - Keep AI SDKs/CLIs: `@anthropic-ai/sdk`, `openai`, `@openai/codex`, `@google/genai`, `@ai-sdk/xai`, `ai`, `langchain`, `@google/gemini-cli`, `@anthropic-ai/claude-code`, `@xai-official/grok`.
 - Set `ENV CLAUDE_CODE_EXECUTABLE=/usr/local/bin/claude`.
-- Install official Pi Roam project-locally in `/opt/pi-roam` with `npm install @earendil-works/pi-roam@latest`. Do **not** install the unrelated npm package `pi-roam`.
+- Install official Pi Roam project-locally in `/opt/pi-roam` with `npm install @earendil-works/pi-roam@${PI_ROAM_VERSION}`. Do **not** install the unrelated npm package `pi-roam`.
+- Pin the main app and primary CLI packages to exact versions via Dockerfile `ARG`s. Do not use floating `@latest` tags. Bump those `ARG`s alongside `VERSION` for each new release:
+  - `PI_ROAM_VERSION=1.12.0`
+  - `OPENCODE_VERSION=1.19.6`
+  - `CLAUDE_CODE_VERSION=2.1.358`
+  - `CODEX_VERSION=0.180.0`
+  - `GEMINI_CLI_VERSION=0.74.1`
+  - `GROK_CLI_VERSION=1.0.116`
 - Leave `PI_ROAM_DIR` unset in the image. At runtime it defaults to `${APP_ROOT:-${WEB_ROOT}}/.pi-roam`, falling back to `/var/www/html/.pi-roam` only if neither `$APP_ROOT` nor `$WEB_ROOT` is set.
 - Do not override base `PORT=3000` and do not hard-code `EXPOSE`. The listen port is `$PORT` at runtime; the entrypoint defaults to `3000` when `PORT` is unset.
 - Empty API key ENVs at build time; pass secrets at runtime.
@@ -30,6 +37,7 @@ Pi Roam is the default foreground main process. Do not add `PI_ROAM_ENABLE` or a
 ## Versioning and publish
 
 - `VERSION` must be SemVer `X.Y.Z`.
+- When publishing a new release, bump `VERSION` and the pinned package `ARG`s together so the image stays reproducible.
 - `main` builds from `devpanel/nodejs:26-base` and tags `devpanel/pi-roam:latest` and `devpanel/pi-roam:v${VERSION}`.
 - `devpanel/pi-roam:v${VERSION}` is immutable. If it already exists, bump `VERSION`.
 - `develop` builds from `devpanel/nodejs:26-base-rc` and tags `devpanel/pi-roam:rc` and `devpanel/pi-roam:v${VERSION}-rc.${GITHUB_RUN_NUMBER}`.

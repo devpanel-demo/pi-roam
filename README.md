@@ -2,7 +2,7 @@
 
 Standalone DevPanel Docker template for [Pi Roam](https://pi.dev) (`@earendil-works/pi-roam`). The image is published to Docker Hub as `devpanel/pi-roam`.
 
-This template installs the official Earendil package `@earendil-works/pi-roam` (currently `1.12.0`). The unrelated npm package `pi-roam` `0.1.2` is a different project and is left out of this image.
+This template installs the official Earendil package `@earendil-works/pi-roam` pinned to `1.12.0`. The unrelated npm package `pi-roam` `0.1.2` is a different project and is left out of this image.
 
 Pi Roam starts automatically as the container's foreground main process on `0.0.0.0:${PORT:-3000}`. `DP_APP_CMD` is an optional override.
 
@@ -92,10 +92,21 @@ Pi Roam keeps sessions, sign-ins, keys, plugins, and project files under `--dir`
 
 Built from `devpanel/nodejs:26-base` (Debian Bookworm, Node 26.15.1, user `www`, code-server on `8080`):
 
-- AI SDKs and Codex: `@anthropic-ai/sdk`, `openai`, `@openai/codex`, `@google/genai`, `@ai-sdk/xai`, `ai`, `langchain`
+- AI SDKs: `@anthropic-ai/sdk`, `openai`, `@google/genai`, `@ai-sdk/xai`, `ai`, `langchain`
 - OpenCode (`opencode-ai`, CLI `opencode`)
-- AI CLIs: `gemini`, `claude`, `grok`
+- AI CLIs: `codex`, `gemini`, `claude`, `grok`
 - Pi Roam installed project-locally in `/opt/pi-roam`, with `pi-roam` on `PATH`
+
+The main app and primary CLI packages are pinned to exact versions via Dockerfile `ARG`s. Do not use floating `@latest` tags. Bump these pins together with `VERSION` for each new release.
+
+| ARG | Package | Pinned version |
+|---|---|---|
+| `PI_ROAM_VERSION` | `@earendil-works/pi-roam` | `1.12.0` |
+| `OPENCODE_VERSION` | `opencode-ai` | `1.19.6` |
+| `CLAUDE_CODE_VERSION` | `@anthropic-ai/claude-code` | `2.1.358` |
+| `CODEX_VERSION` | `@openai/codex` | `0.180.0` |
+| `GEMINI_CLI_VERSION` | `@google/gemini-cli` | `0.74.1` |
+| `GROK_CLI_VERSION` | `@xai-official/grok` | `1.0.116` |
 
 ## Release workflow
 
@@ -106,7 +117,7 @@ Image versions come from the `VERSION` file (`X.Y.Z` SemVer). Current version: `
 | `main` | `devpanel/nodejs:26-base` | `devpanel/pi-roam:latest`, `devpanel/pi-roam:v${VERSION}` |
 | `develop` | `devpanel/nodejs:26-base-rc` | `devpanel/pi-roam:rc`, `devpanel/pi-roam:v${VERSION}-rc.${GITHUB_RUN_NUMBER}` |
 
-On `main`, `devpanel/pi-roam:v${VERSION}` is immutable. If that tag already exists on Docker Hub, the publish workflow fails. Bump `VERSION`, commit, and push to `main` to publish a new release.
+On `main`, `devpanel/pi-roam:v${VERSION}` is immutable. If that tag already exists on Docker Hub, the publish workflow fails. Bump `VERSION` and the pinned package `ARG`s, commit, and push to `main` to publish a new release.
 
 ## CI automation
 
