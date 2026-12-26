@@ -2,8 +2,13 @@
 # Turn on bash's job control
 set -m
 
+DATA_ROOT="${APP_ROOT:-${WEB_ROOT:-/var/www/html}}"
+APP_ROOT="${APP_ROOT:-$DATA_ROOT}"
+WEB_ROOT="${WEB_ROOT:-$DATA_ROOT}"
+export PI_ROAM_DIR="${PI_ROAM_DIR:-$DATA_ROOT/.pi-roam}"
+
 # --- Custom packages ---
-[ -f "$APP_ROOT/.devpanel/custom_package_installer.sh" ] && /bin/bash $APP_ROOT/.devpanel/custom_package_installer.sh >> /tmp/custom_package_installer.log
+[ -f "$APP_ROOT/.devpanel/custom_package_installer.sh" ] && /bin/bash "$APP_ROOT/.devpanel/custom_package_installer.sh" >> /tmp/custom_package_installer.log
 
 # --- code-server ---
 if [[ "$CODES_ENABLE" == "yes" ]]; then
@@ -23,7 +28,6 @@ if [ -n "$DP_APP_CMD" ]; then
 fi
 
 # --- Pi Roam (default foreground main process) ---
-PI_ROAM_DIR="${PI_ROAM_DIR:-/var/www/html/.pi-roam}"
 mkdir -p "$PI_ROAM_DIR"
 chmod 700 "$PI_ROAM_DIR" 2>/dev/null || true
 

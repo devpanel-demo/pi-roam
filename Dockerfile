@@ -43,7 +43,7 @@ RUN mkdir -p /opt/pi-roam && cd /opt/pi-roam && npm init -y >/dev/null \
     && npm cache clean --force
 
 # Runtime defaults. Do not override the base image PORT=3000.
-ENV PI_ROAM_DIR=/var/www/html/.pi-roam
+# PI_ROAM_DIR is resolved at runtime from APP_ROOT / WEB_ROOT.
 
 EXPOSE 3000
 

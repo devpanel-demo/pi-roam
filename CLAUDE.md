@@ -12,7 +12,7 @@ Standalone DevPanel Docker template for [Pi Roam](https://pi.dev). Publishes `de
 - Keep AI SDKs/CLIs: `@anthropic-ai/sdk`, `openai`, `@openai/codex`, `@google/genai`, `@ai-sdk/xai`, `ai`, `langchain`, `@google/gemini-cli`, `@anthropic-ai/claude-code`, `@xai-official/grok`.
 - Set `ENV CLAUDE_CODE_EXECUTABLE=/usr/local/bin/claude`.
 - Install official Pi Roam project-locally in `/opt/pi-roam` with `npm install @earendil-works/pi-roam@latest`. Do **not** install the unrelated npm package `pi-roam`.
-- Runtime: `PI_ROAM_DIR=/var/www/html/.pi-roam`. Do not override base `PORT=3000`. `EXPOSE 3000`.
+- Leave `PI_ROAM_DIR` unset in the image. At runtime it defaults to `${APP_ROOT:-${WEB_ROOT}}/.pi-roam`, falling back to `/var/www/html/.pi-roam` only if neither `$APP_ROOT` nor `$WEB_ROOT` is set. Do not override base `PORT=3000`. `EXPOSE 3000`.
 - Empty API key ENVs at build time; pass secrets at runtime.
 
 ## Entrypoint
@@ -22,7 +22,7 @@ Standalone DevPanel Docker template for [Pi Roam](https://pi.dev). Publishes `de
 1. Run `.devpanel/custom_package_installer.sh` when present.
 2. Start code-server when `CODES_ENABLE=yes`.
 3. If `DP_APP_CMD` is set, `cd "$WEB_ROOT"` and `eval "$DP_APP_CMD"`.
-4. Otherwise `exec pi-roam server --dir "${PI_ROAM_DIR:-/var/www/html/.pi-roam}" --host 0.0.0.0 --port "${PORT:-3000}"` and add `--public-host` from `${PI_ROAM_PUBLIC_HOST:-${DP_HOSTNAME:-}}` when non-empty.
+4. Otherwise resolve `DATA_ROOT="${APP_ROOT:-${WEB_ROOT:-/var/www/html}}"`, set `PI_ROAM_DIR="${PI_ROAM_DIR:-$DATA_ROOT/.pi-roam}"`, then `exec pi-roam server --dir "$PI_ROAM_DIR" --host 0.0.0.0 --port "${PORT:-3000}"` and add `--public-host` from `${PI_ROAM_PUBLIC_HOST:-${DP_HOSTNAME:-}}` when non-empty.
 
 Pi Roam is the default foreground main process. Do not add `PI_ROAM_ENABLE` or a background `3100` listener.
 

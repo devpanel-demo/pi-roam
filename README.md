@@ -10,7 +10,7 @@ Pi Roam starts automatically as the container's foreground main process on `0.0.
 
 1. Create a Node.js application and set the container image to `devpanel/pi-roam:latest` (or a pinned `devpanel/pi-roam:vX.Y.Z` tag).
 2. Keep the default application port `3000`. Pi Roam listens on `PORT`.
-3. Persist `/var/www/html` (the default web root). Pi Roam stores its data in `/var/www/html/.pi-roam`.
+3. Persist the application mount (`$APP_ROOT` or `$WEB_ROOT`). Pi Roam stores its data in `${PI_ROAM_DIR:-${APP_ROOT:-${WEB_ROOT}}/.pi-roam}`.
 4. Open the application URL. Copy the first-login owner sign-in link from the pod logs.
 
 DevPanel injects `DP_HOSTNAME` with the public hostname. The entrypoint passes that value as `--public-host` so Ingress requests are accepted.
@@ -20,9 +20,10 @@ DevPanel injects `DP_HOSTNAME` with the public hostname. The entrypoint passes t
 When `DP_APP_CMD` is empty, the entrypoint runs:
 
 ```bash
-mkdir -p "${PI_ROAM_DIR:-/var/www/html/.pi-roam}"
+DATA_ROOT="${APP_ROOT:-${WEB_ROOT}}"
+mkdir -p "${PI_ROAM_DIR:-$DATA_ROOT/.pi-roam}"
 exec pi-roam server \
-  --dir "${PI_ROAM_DIR:-/var/www/html/.pi-roam}" \
+  --dir "${PI_ROAM_DIR:-$DATA_ROOT/.pi-roam}" \
   --host 0.0.0.0 \
   --port "${PORT:-3000}" \
   --public-host "${PI_ROAM_PUBLIC_HOST:-$DP_HOSTNAME}"
@@ -37,7 +38,7 @@ Set `DP_APP_CMD` only when you want to replace the default Pi Roam process. DevP
 Example override that still starts Pi Roam in the foreground:
 
 ```bash
-mkdir -p "${PI_ROAM_DIR:-/var/www/html/.pi-roam}" && exec pi-roam server --dir "${PI_ROAM_DIR:-/var/www/html/.pi-roam}" --host 0.0.0.0 --port "${PORT:-3000}" --public-host "$DP_HOSTNAME"
+mkdir -p "${PI_ROAM_DIR:-${APP_ROOT:-$WEB_ROOT}/.pi-roam}" && exec pi-roam server --dir "${PI_ROAM_DIR:-${APP_ROOT:-$WEB_ROOT}/.pi-roam}" --host 0.0.0.0 --port "${PORT:-3000}" --public-host "$DP_HOSTNAME"
 ```
 
 ## Ingress, `PORT`, and `403`
@@ -55,7 +56,7 @@ On first start, Pi Roam prints a one-time owner sign-in link in the container / 
 If you need a fresh link later, run:
 
 ```bash
-pi-roam login --link --dir "${PI_ROAM_DIR:-/var/www/html/.pi-roam}"
+pi-roam login --link --dir "${PI_ROAM_DIR:-${APP_ROOT:-$WEB_ROOT}/.pi-roam}"
 ```
 
 Treat the owner link like a password. Whoever opens it first becomes the owner.
@@ -65,7 +66,7 @@ Treat the owner link like a password. Whoever opens it first becomes the owner.
 | Variable | Default | Description |
 |---|---|---|
 | `PORT` | `3000` | Container listen port. Passed to Pi Roam as `--port`. Pi Roam itself ignores `PORT`. |
-| `PI_ROAM_DIR` | `/var/www/html/.pi-roam` | Pi Roam data directory (`--dir`). Keep this on persistent storage. |
+| `PI_ROAM_DIR` | `${APP_ROOT:-${WEB_ROOT}}/.pi-roam` | Pi Roam data directory (`--dir`). Defaults dynamically from `$APP_ROOT`, then `$WEB_ROOT`. Falls back to `/var/www/html/.pi-roam` only if neither is set. Keep this on persistent storage. |
 | `PI_ROAM_PUBLIC_HOST` | *(unset)* | Public hostname for `--public-host`. Falls back to `DP_HOSTNAME`. |
 | `DP_HOSTNAME` | set by DevPanel | Public application hostname used when `PI_ROAM_PUBLIC_HOST` is empty. |
 | `DP_APP_CMD` | *(unset)* | Optional override. When set, this command runs instead of Pi Roam. |
@@ -81,9 +82,9 @@ Pass API keys at runtime. They are empty in the image.
 
 ## Persistence
 
-Pi Roam keeps sessions, sign-ins, keys, plugins, and project files under `--dir`. The default is `/var/www/html/.pi-roam`, which lives on DevPanel's persistent web root.
+Pi Roam keeps sessions, sign-ins, keys, plugins, and project files under `--dir`. The default is `${APP_ROOT:-${WEB_ROOT}}/.pi-roam`, which lives on DevPanel's persistent application mount. If neither `$APP_ROOT` nor `$WEB_ROOT` is set, the entrypoint falls back to `/var/www/html/.pi-roam`.
 
-- Mount or keep `/var/www/html` across restarts and upgrades.
+- Mount or keep `$APP_ROOT` / `$WEB_ROOT` across restarts and upgrades.
 - The directory is created with mode `0700` when possible.
 - Back up `.pi-roam` before upgrading Pi Roam. A newer release may convert stored data.
 
@@ -128,7 +129,7 @@ Required repository secrets:
 
 ```bash
 docker build -t devpanel/pi-roam:local .
-docker run --rm -p 3000:3000 -e DP_HOSTNAME=localhost -v pi-roam-data:/var/www/html devpanel/pi-roam:local
+docker run --rm -p 3000:3000 -e DP_HOSTNAME=localhost -e APP_ROOT=/data -e WEB_ROOT=/data -v pi-roam-data:/data devpanel/pi-roam:local
 ```
 
 Read the owner sign-in link from the container logs.
