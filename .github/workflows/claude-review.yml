@@ -1,0 +1,33 @@
+name: Claude Code Review
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Claude PR review
+        uses: anthropics/claude-code-action@beta
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          model: claude-sonnet-4-6
+          prompt: |
+            Review this pull request for the DevPanel Pi Roam Docker template repo.
+            Read CLAUDE.md first.
+            Check for:
+            - Dockerfile conventions (nodejs:26-base, no Tailscale, OpenCode opencode-ai, project-local @earendil-works/pi-roam)
+            - Entrypoint behavior (default foreground pi-roam server on PORT, --public-host, optional DP_APP_CMD)
+            - CI workflow correctness (VERSION SemVer, Docker Hub tags, AI review/promote jobs)
+            - Security issues (running as root unnecessarily, exposed secrets)
+            Post findings as inline PR review comments. Be concise.
