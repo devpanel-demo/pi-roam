@@ -12,7 +12,8 @@ Standalone DevPanel Docker template for [Pi Roam](https://pi.dev). Publishes `de
 - Keep AI SDKs/CLIs: `@anthropic-ai/sdk`, `openai`, `@openai/codex`, `@google/genai`, `@ai-sdk/xai`, `ai`, `langchain`, `@google/gemini-cli`, `@anthropic-ai/claude-code`, `@xai-official/grok`.
 - Set `ENV CLAUDE_CODE_EXECUTABLE=/usr/local/bin/claude`.
 - Install official Pi Roam project-locally in `/opt/pi-roam` with `npm install @earendil-works/pi-roam@latest`. Do **not** install the unrelated npm package `pi-roam`.
-- Leave `PI_ROAM_DIR` unset in the image. At runtime it defaults to `${APP_ROOT:-${WEB_ROOT}}/.pi-roam`, falling back to `/var/www/html/.pi-roam` only if neither `$APP_ROOT` nor `$WEB_ROOT` is set. Do not override base `PORT=3000`. `EXPOSE 3000`.
+- Leave `PI_ROAM_DIR` unset in the image. At runtime it defaults to `${APP_ROOT:-${WEB_ROOT}}/.pi-roam`, falling back to `/var/www/html/.pi-roam` only if neither `$APP_ROOT` nor `$WEB_ROOT` is set.
+- Do not override base `PORT=3000` and do not hard-code `EXPOSE`. The listen port is `$PORT` at runtime; the entrypoint defaults to `3000` when `PORT` is unset.
 - Empty API key ENVs at build time; pass secrets at runtime.
 
 ## Entrypoint

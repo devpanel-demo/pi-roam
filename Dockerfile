@@ -44,8 +44,7 @@ RUN mkdir -p /opt/pi-roam && cd /opt/pi-roam && npm init -y >/dev/null \
 
 # Runtime defaults. Do not override the base image PORT=3000.
 # PI_ROAM_DIR is resolved at runtime from APP_ROOT / WEB_ROOT.
-
-EXPOSE 3000
+# Do not hard-code EXPOSE; the listen port comes from PORT at runtime.
 
 COPY scripts /scripts
 RUN chmod +x /scripts/docker-entrypoint.sh

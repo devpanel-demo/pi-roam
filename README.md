@@ -9,7 +9,7 @@ Pi Roam starts automatically as the container's foreground main process on `0.0.
 ## Deploy on DevPanel
 
 1. Create a Node.js application and set the container image to `devpanel/pi-roam:latest` (or a pinned `devpanel/pi-roam:vX.Y.Z` tag).
-2. Keep the default application port `3000`. Pi Roam listens on `PORT`.
+2. Set the application port with `PORT` when needed. Pi Roam listens on `$PORT`, and the entrypoint defaults to `3000` if `PORT` is unset. The image does not hard-code `EXPOSE`.
 3. Persist the application mount (`$APP_ROOT` or `$WEB_ROOT`). Pi Roam stores its data in `${PI_ROAM_DIR:-${APP_ROOT:-${WEB_ROOT}}/.pi-roam}`.
 4. Open the application URL. Copy the first-login owner sign-in link from the pod logs.
 
@@ -65,7 +65,7 @@ Treat the owner link like a password. Whoever opens it first becomes the owner.
 
 | Variable | Default | Description |
 |---|---|---|
-| `PORT` | `3000` | Container listen port. Passed to Pi Roam as `--port`. Pi Roam itself ignores `PORT`. |
+| `PORT` | `3000` if unset | Runtime listen port. The entrypoint passes `--port "${PORT:-3000}"`. Pi Roam itself ignores `PORT`. The Dockerfile does not `EXPOSE` a fixed port. |
 | `PI_ROAM_DIR` | `${APP_ROOT:-${WEB_ROOT}}/.pi-roam` | Pi Roam data directory (`--dir`). Defaults dynamically from `$APP_ROOT`, then `$WEB_ROOT`. Falls back to `/var/www/html/.pi-roam` only if neither is set. Keep this on persistent storage. |
 | `PI_ROAM_PUBLIC_HOST` | *(unset)* | Public hostname for `--public-host`. Falls back to `DP_HOSTNAME`. |
 | `DP_HOSTNAME` | set by DevPanel | Public application hostname used when `PI_ROAM_PUBLIC_HOST` is empty. |
@@ -129,7 +129,7 @@ Required repository secrets:
 
 ```bash
 docker build -t devpanel/pi-roam:local .
-docker run --rm -p 3000:3000 -e DP_HOSTNAME=localhost -e APP_ROOT=/data -e WEB_ROOT=/data -v pi-roam-data:/data devpanel/pi-roam:local
+docker run --rm -p 3000:3000 -e PORT=3000 -e DP_HOSTNAME=localhost -e APP_ROOT=/data -e WEB_ROOT=/data -v pi-roam-data:/data devpanel/pi-roam:local
 ```
 
 Read the owner sign-in link from the container logs.
