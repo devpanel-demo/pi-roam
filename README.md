@@ -1,1 +1,119 @@
-# pi-roam
+# Pi Roam on DevPanel
+
+Standalone DevPanel Docker template for [Pi Roam](https://pi.dev) (`@earendil-works/pi-roam`). The image is published to Docker Hub as `devpanel/pi-roam`.
+
+This template installs the official Earendil package `@earendil-works/pi-roam` (currently `1.12.0`). The unrelated npm package `pi-roam` `0.1.2` is a different project and is left out of this image.
+
+Pi Roam starts automatically as the container's foreground main process on `0.0.0.0:${PORT:-3000}`. `DP_APP_CMD` is an optional override.
+
+## Deploy on DevPanel
+
+1. Create a Node.js application and set the container image to `devpanel/pi-roam:latest` (or a pinned `devpanel/pi-roam:vX.Y.Z` tag).
+2. Keep the default application port `3000`. Pi Roam listens on `PORT`.
+3. Persist `/var/www/html` (the default web root). Pi Roam stores its data in `/var/www/html/.pi-roam`.
+4. Open the application URL. Copy the first-login owner sign-in link from the pod logs.
+
+DevPanel injects `DP_HOSTNAME` with the public hostname. The entrypoint passes that value as `--public-host` so Ingress requests are accepted.
+
+### Default process
+
+When `DP_APP_CMD` is empty, the entrypoint runs:
+
+```bash
+mkdir -p "${PI_ROAM_DIR:-/var/www/html/.pi-roam}"
+exec pi-roam server \
+  --dir "${PI_ROAM_DIR:-/var/www/html/.pi-roam}" \
+  --host 0.0.0.0 \
+  --port "${PORT:-3000}" \
+  --public-host "${PI_ROAM_PUBLIC_HOST:-$DP_HOSTNAME}"
+```
+
+`--public-host` is added only when `PI_ROAM_PUBLIC_HOST` or `DP_HOSTNAME` is non-empty.
+
+### Optional `DP_APP_CMD` override
+
+Set `DP_APP_CMD` only when you want to replace the default Pi Roam process. DevPanel then runs your command from `$WEB_ROOT` instead.
+
+Example override that still starts Pi Roam in the foreground:
+
+```bash
+mkdir -p "${PI_ROAM_DIR:-/var/www/html/.pi-roam}" && exec pi-roam server --dir "${PI_ROAM_DIR:-/var/www/html/.pi-roam}" --host 0.0.0.0 --port "${PORT:-3000}" --public-host "$DP_HOSTNAME"
+```
+
+## Ingress, `PORT`, and `403`
+
+Pi Roam ignores the `PORT` environment variable. The listen port must be passed with `--port`. This image always passes `--port "${PORT:-3000}"`.
+
+Behind DevPanel Ingress, Pi Roam must be told the public hostname. `--public-host` (or a matching Public address in Settings) admits that hostname; other non-loopback `Host` values are refused with **403**. Set `DP_HOSTNAME` (DevPanel does this) or `PI_ROAM_PUBLIC_HOST`.
+
+The proxy must forward the original `Host` header and WebSocket upgrades.
+
+## First login
+
+On first start, Pi Roam prints a one-time owner sign-in link in the container / pod logs. Open that link to become the owner.
+
+If you need a fresh link later, run:
+
+```bash
+pi-roam login --link --dir "${PI_ROAM_DIR:-/var/www/html/.pi-roam}"
+```
+
+Treat the owner link like a password. Whoever opens it first becomes the owner.
+
+## Environment variables
+
+| Variable | Default | Description |
+|---|---|---|
+| `PORT` | `3000` | Container listen port. Passed to Pi Roam as `--port`. Pi Roam itself ignores `PORT`. |
+| `PI_ROAM_DIR` | `/var/www/html/.pi-roam` | Pi Roam data directory (`--dir`). Keep this on persistent storage. |
+| `PI_ROAM_PUBLIC_HOST` | *(unset)* | Public hostname for `--public-host`. Falls back to `DP_HOSTNAME`. |
+| `DP_HOSTNAME` | set by DevPanel | Public application hostname used when `PI_ROAM_PUBLIC_HOST` is empty. |
+| `DP_APP_CMD` | *(unset)* | Optional override. When set, this command runs instead of Pi Roam. |
+| `CODES_ENABLE` | `yes` | Start code-server on port `8080` when `yes`. |
+| `ANTHROPIC_API_KEY` | `""` | Anthropic API key for Claude / Claude Code. |
+| `OPENAI_API_KEY` | `""` | OpenAI API key for OpenAI / Codex. |
+| `GEMINI_API_KEY` | `""` | Google Gemini API key. |
+| `XAI_API_KEY` | `""` | xAI API key for Grok. |
+| `LANGCHAIN_API_KEY` | `""` | LangChain API key. |
+| `CLAUDE_CODE_EXECUTABLE` | `/usr/local/bin/claude` | Claude Code binary path. |
+
+Pass API keys at runtime. They are empty in the image.
+
+## Persistence
+
+Pi Roam keeps sessions, sign-ins, keys, plugins, and project files under `--dir`. The default is `/var/www/html/.pi-roam`, which lives on DevPanel's persistent web root.
+
+- Mount or keep `/var/www/html` across restarts and upgrades.
+- The directory is created with mode `0700` when possible.
+- Back up `.pi-roam` before upgrading Pi Roam. A newer release may convert stored data.
+
+## Image contents
+
+Built from `devpanel/nodejs:26-base` (Debian Bookworm, Node 26.15.1, user `www`, code-server on `8080`):
+
+- AI SDKs and Codex: `@anthropic-ai/sdk`, `openai`, `@openai/codex`, `@google/genai`, `@ai-sdk/xai`, `ai`, `langchain`
+- `openclaw`
+- AI CLIs: `gemini`, `claude`, `grok`
+- Pi Roam installed project-locally in `/opt/pi-roam`, with `pi-roam` on `PATH`
+
+## Release workflow
+
+Image versions come from the `VERSION` file (`X.Y.Z` SemVer). Current version: `1.0.0`.
+
+| Branch | Base image | Tags |
+|---|---|---|
+| `main` | `devpanel/nodejs:26-base` | `devpanel/pi-roam:latest`, `devpanel/pi-roam:v${VERSION}` |
+| `develop` | `devpanel/nodejs:26-base-rc` | `devpanel/pi-roam:rc`, `devpanel/pi-roam:v${VERSION}-rc.${GITHUB_RUN_NUMBER}` |
+
+On `main`, `devpanel/pi-roam:v${VERSION}` is immutable. If that tag already exists on Docker Hub, the publish workflow fails. Bump `VERSION`, commit, and push to `main` to publish a new release.
+
+GitHub Actions needs `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN`.
+
+## Local build
+
+```bash
+docker build -t devpanel/pi-roam:local .
+docker run --rm -p 3000:3000 -e DP_HOSTNAME=localhost -v pi-roam-data:/var/www/html devpanel/pi-roam:local
+```
+
+Read the owner sign-in link from the container logs.

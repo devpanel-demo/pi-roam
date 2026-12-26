@@ -1,0 +1,55 @@
+ARG BASE_IMAGE=devpanel/nodejs:26-base
+FROM ${BASE_IMAGE}
+
+# AI API keys — pass at runtime, never bake values into the image
+ENV ANTHROPIC_API_KEY=""
+ENV OPENAI_API_KEY=""
+ENV GEMINI_API_KEY=""
+ENV XAI_API_KEY=""
+ENV LANGCHAIN_API_KEY=""
+
+USER root
+
+# Install AI SDKs globally
+RUN npm install -g \
+    @anthropic-ai/sdk \
+    openai \
+    @openai/codex \
+    @google/genai \
+    @ai-sdk/xai \
+    ai \
+    langchain
+
+# openclaw requires --allow-scripts due to native daemon setup
+RUN npm install -g openclaw@latest --allow-scripts=openclaw
+
+# AI coding CLIs: Gemini CLI, Claude Code, Grok CLI
+RUN npm install -g @google/gemini-cli @anthropic-ai/claude-code @xai-official/grok \
+      --allow-scripts=@anthropic-ai/claude-code,@xai-official/grok \
+    && gemini --version && claude --version && grok --version \
+    && rm -rf /root/.grok
+
+ENV CLAUDE_CODE_EXECUTABLE=/usr/local/bin/claude
+
+# Pi Roam (https://pi.dev) — official package @earendil-works/pi-roam.
+# Do NOT install the unrelated npm package `pi-roam` (0.1.2).
+# Install project-locally; a global install can leave the server unable to start.
+RUN mkdir -p /opt/pi-roam && cd /opt/pi-roam && npm init -y >/dev/null \
+    && npm install @earendil-works/pi-roam@latest \
+    && chmod -R a+rX /opt/pi-roam \
+    && ln -sf /opt/pi-roam/node_modules/.bin/pi-roam /usr/local/bin/pi-roam \
+    && pi-roam --version \
+    && npm cache clean --force
+
+# Runtime defaults. Do not override the base image PORT=3000.
+ENV PI_ROAM_DIR=/var/www/html/.pi-roam
+
+EXPOSE 3000
+
+COPY scripts /scripts
+RUN chmod +x /scripts/docker-entrypoint.sh
+
+USER www
+
+#=== Start
+CMD ["/bin/bash", "-c", "/scripts/docker-entrypoint.sh"]
