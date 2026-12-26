@@ -92,7 +92,7 @@ Pi Roam keeps sessions, sign-ins, keys, plugins, and project files under `--dir`
 Built from `devpanel/nodejs:26-base` (Debian Bookworm, Node 26.15.1, user `www`, code-server on `8080`):
 
 - AI SDKs and Codex: `@anthropic-ai/sdk`, `openai`, `@openai/codex`, `@google/genai`, `@ai-sdk/xai`, `ai`, `langchain`
-- `openclaw`
+- OpenCode (`opencode-ai`, CLI `opencode`)
 - AI CLIs: `gemini`, `claude`, `grok`
 - Pi Roam installed project-locally in `/opt/pi-roam`, with `pi-roam` on `PATH`
 
