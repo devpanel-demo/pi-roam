@@ -71,14 +71,28 @@ Treat the owner link like a password. Whoever opens it first becomes the owner.
 | `DP_HOSTNAME` | set by DevPanel | Public application hostname used when `PI_ROAM_PUBLIC_HOST` is empty. |
 | `DP_APP_CMD` | *(unset)* | Optional override. When set, this command runs instead of Pi Roam. |
 | `CODES_ENABLE` | `yes` | Start code-server on port `8080` when `yes`. |
-| `ANTHROPIC_API_KEY` | `""` | Anthropic API key for Claude / Claude Code. |
-| `OPENAI_API_KEY` | `""` | OpenAI API key for OpenAI / Codex. |
+| `ANTHROPIC_API_KEY` | `""` | Anthropic API key for Claude / Claude Code. When set, LiteLLM defaults leave Anthropic variables unchanged. |
+| `OPENAI_API_KEY` | `""` | OpenAI API key for OpenAI / Codex. When set, LiteLLM defaults leave OpenAI variables unchanged. |
 | `GEMINI_API_KEY` | `""` | Google Gemini API key. |
 | `XAI_API_KEY` | `""` | xAI API key for Grok. |
-| `LANGCHAIN_API_KEY` | `""` | LangChain API key. |
+| `LANGCHAIN_API_KEY` | `""` | LangSmith tracing key. LiteLLM mapping never sets this variable. |
 | `CLAUDE_CODE_EXECUTABLE` | `/usr/local/bin/claude` | Claude Code binary path. |
+| `DP_AI_VIRTUAL_KEY` | *(unset)* | LiteLLM virtual API key injected by DevPanel when `isUsingAIKey` is enabled. |
+| `DP_AI_BASE_URL` | *(unset)* | LiteLLM proxy base URL, without a trailing slash (for example `https://ai.drupalforge.org`). |
+| `DP_AI_USE_LITELLM` | enabled | Opt-out toggle for LiteLLM defaults. `false`, `0`, and `no` (any case) disable mapping. |
 
 Pass API keys at runtime. They are empty in the image.
+
+## Default LiteLLM access and BYOK
+
+When DevPanel enables the shared AI key, it injects `DP_AI_VIRTUAL_KEY` and `DP_AI_BASE_URL`. If `DP_AI_USE_LITELLM` is not disabled and both of those values are non-empty, the entrypoint fills empty provider variables:
+
+- OpenAI-compatible clients (`OPENAI_API_KEY`, Codex): `OPENAI_API_KEY` becomes the virtual key and `OPENAI_BASE_URL` becomes `${DP_AI_BASE_URL}/v1`, but only when both `OPENAI_API_KEY` and `OPENAI_BASE_URL` are empty.
+- Anthropic / Claude Code: `ANTHROPIC_AUTH_TOKEN` becomes the virtual key and `ANTHROPIC_BASE_URL` becomes `DP_AI_BASE_URL` (trailing slashes stripped), but only when `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN`, and `ANTHROPIC_BASE_URL` are all empty. LiteLLM mode does not set `ANTHROPIC_API_KEY`.
+
+Bring Your Own Key (BYOK) wins. Set `OPENAI_API_KEY` and/or `ANTHROPIC_API_KEY` to use your own provider accounts; the entrypoint then leaves that provider's key and base URL unchanged. You can also turn the defaults off with `DP_AI_USE_LITELLM=false`.
+
+Pi Roam stores sign-ins, provider keys, and `models.json` under `$PI_ROAM_DIR`. The entrypoint never rewrites those files on restart. To switch a Pi Roam session from the shared LiteLLM key to your own credentials, sign in with your API key in Pi Roam Settings, or set the provider key in the environment / `models.json`. Bundled CLIs (`claude`, `codex`, `opencode`, and the OpenAI / Anthropic SDKs) pick up the mapped environment variables.
 
 ## Persistence
 
