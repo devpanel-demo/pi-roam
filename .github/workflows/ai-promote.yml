@@ -65,6 +65,8 @@ jobs:
             CHANGELOG=$(git log --oneline -20 --no-merges)
           fi
 
+          CURRENT_VERSION="$(tr -d '[:space:]' < VERSION)"
+
           gh pr create \
             --base main \
             --head develop \
@@ -75,7 +77,11 @@ jobs:
 
           ---
           All CI checks passed on \`develop\`.
-          Requires manual review and approval before merge." \
+          Requires manual review and approval before merge.
+
+          ## Pre-merge checklist
+
+          - [ ] \`VERSION\` has been bumped (currently \`${CURRENT_VERSION}\`). The tag \`devpanel/pi-roam:v${CURRENT_VERSION}\` must not already exist on Docker Hub — if it does, bump \`VERSION\` before merging." \
             --label "release" \
             || echo "PR already exists or no changes to promote."
         env:
