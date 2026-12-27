@@ -1,0 +1,34 @@
+name: Check VERSION before merge to main
+
+on:
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  check-version:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Validate VERSION is SemVer
+        id: version
+        run: |
+          VERSION="$(tr -d '[:space:]' < VERSION)"
+          if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::VERSION must be SemVer X.Y.Z (got: '${VERSION}'). Bump VERSION before merging to main."
+            exit 1
+          fi
+          echo "VERSION=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "VERSION is valid SemVer: ${VERSION}"
+
+      - name: Check tag does not already exist on Docker Hub
+        run: |
+          VERSION="${{ steps.version.outputs.VERSION }}"
+          TAG="devpanel/pi-roam:v${VERSION}"
+          if docker manifest inspect "$TAG" >/dev/null 2>&1; then
+            echo "::error::${TAG} already exists on Docker Hub. Release tags are immutable. Bump VERSION (currently ${VERSION}) before merging to main."
+            exit 1
+          fi
+          echo "${TAG} is available — safe to merge."
